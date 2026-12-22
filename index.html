@@ -110,6 +110,19 @@ h2:before,h2:after{content:" 💗 ";font-size:.62em;vertical-align:middle}
 .bg-heart{position:absolute;opacity:.16;animation:floatHeart linear infinite;will-change:transform}
 @keyframes floatHeart{0%{transform:translateY(110vh) rotate(-12deg)}100%{transform:translateY(-12vh) rotate(14deg)}}
 @media (prefers-reduced-motion:reduce){.bg-heart{animation:none}}
+
+/* Small secret envelope */
+.secret-wrap{margin:54px auto 8px;max-width:560px}
+.secret-envelope{position:relative;width:min(250px,72vw);aspect-ratio:1.55;margin:auto;cursor:pointer;background:linear-gradient(160deg,#d90429,#8f001d 58%,#5c0013);border:2px solid rgba(255,120,150,.75);border-radius:12px;box-shadow:0 20px 46px rgba(0,0,0,.55),0 0 34px rgba(217,4,41,.55);transition:.3s;overflow:hidden}
+.secret-envelope:before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom right,transparent 49.5%,rgba(0,0,0,.38) 50%,transparent 50.5%),linear-gradient(to bottom left,transparent 49.5%,rgba(0,0,0,.38) 50%,transparent 50.5%)}
+.secret-envelope:after{content:"";position:absolute;left:0;right:0;top:0;height:54%;background:linear-gradient(180deg,#ef233c,#a4132c);clip-path:polygon(0 0,100% 0,50% 100%);border-bottom:1px solid rgba(255,255,255,.28)}
+.secret-envelope:hover{transform:scale(1.05) rotate(1deg)}
+.secret-envelope .secret-seal{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);z-index:2;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff4d6d,#7f0018);display:grid;place-items:center;font-size:31px;box-shadow:0 8px 20px rgba(0,0,0,.45),0 0 20px rgba(255,77,109,.65)}
+.secret-envelope.opened:after{transform:rotateX(180deg);transform-origin:top;transition:.6s}
+.secret-teaser{color:#ffd6e0;font-size:clamp(18px,4.6vw,23px);line-height:1.9;margin:20px auto 4px;text-shadow:0 2px 18px rgba(255,45,85,.55)}
+.secret-gate{max-width:420px;margin:22px auto 0;background:rgba(90,0,19,.48);border:1px solid rgba(255,120,150,.65);border-radius:22px;padding:24px 20px;box-shadow:0 18px 42px rgba(0,0,0,.38)}
+.secret-gate button{background:#d90429;color:#fff;box-shadow:0 10px 26px rgba(217,4,41,.42)}
+.secret-card{background:linear-gradient(180deg,#fff0f3,#ffd6de);color:#5c0013;border:2px solid #d90429;box-shadow:0 24px 60px rgba(0,0,0,.42),0 0 34px rgba(217,4,41,.35)}
 </style>
 </head>
 <body>
@@ -182,6 +195,23 @@ h2:before,h2:after{content:" 💗 ";font-size:.62em;vertical-align:middle}
         اعرفى انى ديما عايز اشوفك ناجحة وشاطرة ومجتهدة وطموحه وبتعملى كل الى نفسك فيه والى بيخليكى مبسوطة واعرفى انى فخور بيكى مهما عملتى ومهما هتعملى واى حاجة بسيطة بتفرحك بتفرحنى ولو بتزعلك بتزعلنى انتى عمرى يلوجى<br>
         يمكن اول مشوفتك عجبنى شكلك بس لما عرفتك طلع ده اقل حاجة حلوة فيكى انتى شخص طيب اوى وحنين وكويس وجميل ومؤدب ومحترم وبيحب اهله وبيهتم بالى بيحبهم وطفله وعسوله وجميلة كدا بقالى سنه و11 شهر اعرفك وانا اكتر شخص محظوظ فى الدنيا علشان عرفتك يلوجى لوجى ويلولو ويجوجو ولجين وي اوجو ويلجلوجه<br>
         بحبك اوى ي لوجى ♥️</p>
+  
+
+      <div class="secret-wrap">
+        <div class="secret-envelope" id="secretEnv" title="Secret" role="button" aria-label="Open the secret envelope"><span class="secret-seal">🔒</span></div>
+        <p class="secret-teaser" dir="rtl" lang="ar">في حاجة هنا عمري ما قولتهالك قبل كده... كلام لو اتفتح، قلبك مش هينساه أبدًا، بس مش هيتفتح غير بالكلمة الصح ❤️</p>
+        <div class="secret-gate hidden" id="secretGate">
+          <label for="secretPassword">The secret password</label>
+          <div class="fieldrow"><input id="secretPassword" type="text" placeholder="••••••••" autocomplete="off"><span class="mark" id="secretMark"></span></div>
+          <button id="secretOpen" type="button">Open ❤️</button>
+          <div class="err" id="secretErr"></div>
+        </div>
+        <div class="card secret-card hidden" id="secretLetter" dir="rtl" lang="ar" style="text-align:right">
+          <p>الصراحة من كل قلبى<br>
+          انا بحبك اوى يلوجى مش هقدر اسكت اكتر من كدا اول مرة احس الى حسيته معاكى واول مرة اتعلق بحد كدا ووانتى اول كل حاجة حلوة بحس بيها انا بموت فيكى والله وهعيش عمرى كله علشانك وعلشان اخليكى مبسوطه واسعد واحدة فى الدنيا ومتضايقيش من او حاجة انتى لو طلبتى عنيا اديهملك يلوجى<br>
+          يمكن فى بنات احلى منك كتير بس فى عينى انتى احلى واحدة انتى الى قلبى طول عمره بيدور عليكى فيكى كل حاجة حلوة حتى عيوبك بالنسبالى مميزات بحبك بحبك موت والله بجد اول مرة اعرف طعم الحب على ايدك<br>
+          لو ليا امنية واحدة بس فى حياتى هتكون انى اكمل معاكى كل الى باقى من عمرى يلوجى♥️♥️♥️</p>
+        </div>
       </div>
     </div>
 
@@ -408,6 +438,35 @@ $('env').onclick = () => {
     setTimeout(()=>{$('letter').classList.remove('hidden');
       $('letter').scrollIntoView({behavior:'smooth',block:'center'});},450);}
 };
+
+/* Small secret envelope: its own password */
+let secretOpened=false;
+$('secretEnv').onclick = () => {
+  if(secretOpened) return;
+  $('secretGate').classList.remove('hidden');
+  setTimeout(()=>$('secretPassword').focus(),60);
+};
+function trySecret(){
+  const ok = $('secretPassword').value.trim().toLowerCase() === 'secret massage (love you mazmozy)';
+  setMark('secretMark', ok);
+  if(!ok){
+    $('secretErr').textContent='✗ مش دي... حاولي تاني يا لوجي ❤️';
+    return;
+  }
+  secretOpened=true;
+  $('secretErr').textContent='';
+  $('secretEnv').classList.add('opened');
+  const r=$('secretEnv').getBoundingClientRect();
+  heartBurst(r.left+r.width/2, r.top+r.height/2, 64);
+  setTimeout(()=>{
+    $('secretGate').classList.add('hidden');
+    $('secretLetter').classList.remove('hidden');
+    $('secretLetter').scrollIntoView({behavior:'smooth',block:'center'});
+  },450);
+}
+$('secretOpen').onclick = trySecret;
+$('secretPassword').addEventListener('keydown',e=>{ if(e.key==='Enter') trySecret(); });
+$('secretPassword').addEventListener('input',()=>{ setMark('secretMark',null); $('secretErr').textContent=''; });
 /* Closing question: the "no" button runs away */
 const noBtn=$('noBtn'), btns=$('btns');
 function runAway(){
