@@ -264,7 +264,7 @@ function tick(){
   $('s').textContent = Math.floor(left/1e3)%60;
 }
 tick(); setInterval(tick,1000);
-if(preview && bothCorrect) openSite();
+openSite();
 
 /* Together counter, from 31/1/2025 */
 const togetherStart = new Date('2025-01-31T00:00:00+02:00').getTime();
