@@ -166,7 +166,7 @@ h1{background:linear-gradient(100deg,#fff7ea 15%,#ffd98a 35%,#ff9fc2 55%,#fff7ea
     </div>
     <div class="gate">
       <label for="date">The date</label>
-      <div class="fieldrow"><input id="date" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off"><span class="mark" id="dateMark"></span></div>
+      <div class="fieldrow"><input id="date" inputmode="numeric" maxlength="9" placeholder="DD/M/YYYY" autocomplete="off"><span class="mark" id="dateMark"></span></div>
       <div class="hint">A day I'll never forget</div>
       <label for="word">The word</label>
       <div class="fieldrow"><input id="word" type="text" placeholder="••••••" autocomplete="off"><span class="mark" id="wordMark"></span></div>
@@ -449,17 +449,17 @@ $('open').onclick = () => {
   if(checkFields(true)){ onBothCorrect(); }
   else { $('err').textContent = 'Hmm… check the ✗ and try again ❤️'; }
 };
-/* Auto-format date as DD/MM/YYYY: slashes insert themselves, no slash key needed */
+/* Auto-format date as DD/M/YYYY: slashes insert themselves, no slash key needed */
 let prevDateValue='';
 $('date').addEventListener('input',e=>{
   const el=e.target;
-  let digits=el.value.replace(/\D/g,'').slice(0,8);
+  let digits=el.value.replace(/\D/g,'').slice(0,7);
   if(e.inputType && e.inputType.indexOf('delete')===0 && prevDateValue.endsWith('/') && digits.length===prevDateValue.replace(/\D/g,'').length){
     digits=digits.slice(0,-1);
   }
   let v=digits.slice(0,2);
-  if(digits.length>=2) v+='/'+digits.slice(2,4);
-  if(digits.length>=4) v+='/'+digits.slice(4,8);
+  if(digits.length>=2) v+='/'+digits.slice(2,3);
+  if(digits.length>=3) v+='/'+digits.slice(3,7);
   el.value=v;
   prevDateValue=v;
 });
