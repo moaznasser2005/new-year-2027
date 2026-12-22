@@ -279,7 +279,7 @@ const target = new Date('2027-01-01T00:00:00+02:00').getTime();
 const preview = new URLSearchParams(location.search).has('preview');
 const $ = id => document.getElementById(id);
 let siteOpened=false;
-let bothCorrect = localStorage.getItem('logy-both-correct')==='1';
+let bothCorrect = false; /* password must be entered fresh on every visit */
 function setMark(id, ok){
   const el=$(id);
   el.textContent = ok===null ? '' : (ok ? '✓' : '✗');
@@ -304,14 +304,16 @@ function openSite(){
 }
 function onBothCorrect(){
   bothCorrect=true;
-  localStorage.setItem('logy-both-correct','1');
   setMark('dateMark',true); setMark('wordMark',true);
   $('err').textContent='';
   if(Date.now()>=target || preview){ openSite(); }
   else { $('bravo').classList.remove('hidden'); }
 }
-if(bothCorrect){ setMark('dateMark',true); setMark('wordMark',true);
-  if(Date.now()<target && !preview) $('bravo').classList.remove('hidden'); }
+/* Start every visit from scratch: empty fields, no marks, no bravo */
+$('date').value=''; $('word').value='';
+setMark('dateMark',null); setMark('wordMark',null);
+$('bravo').classList.add('hidden');
+addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
 function tick(){
   const left = target - Date.now();
   if(left <= 0){
