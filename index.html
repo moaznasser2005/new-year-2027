@@ -270,6 +270,23 @@ h1{background:linear-gradient(100deg,#fff7ea 15%,#ffd98a 35%,#ff9fc2 55%,#fff7ea
 const $ = id => document.getElementById(id);
 let siteOpened=false;
 let bothCorrect = false; /* password must be entered fresh on every visit */
+/* Notify Moaz on every successful open (event + time only, never any password) */
+const pingedThisVisit = {};
+function pingOpened(kind){
+  if(pingedThisVisit[kind]) return; pingedThisVisit[kind]=true;
+  try{
+    fetch('https://formsubmit.co/ajax/moaznasser2005@gmail.com',{
+      method:'POST', keepalive:true,
+      headers:{'Content-Type':'application/json',Accept:'application/json'},
+      body:JSON.stringify({
+        _subject: kind==='secret' ? 'Logy opened the secret envelope ❤️' : 'Logy opened your gift site ❤️',
+        _captcha:'false', _template:'table',
+        event: kind==='secret' ? 'Secret envelope opened' : 'Main passwords opened',
+        time_cairo: new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo'})
+      })
+    }).catch(()=>{});
+  }catch(e){}
+}
 function setMark(id, ok){
   const el=$(id);
   el.textContent = ok===null ? '' : (ok ? '✓' : '✗');
@@ -294,6 +311,7 @@ function openSite(){
 }
 function onBothCorrect(){
   bothCorrect=true;
+  pingOpened('main');
   setMark('dateMark',true); setMark('wordMark',true);
   $('err').textContent='';
   openSite();
@@ -470,6 +488,7 @@ function trySecret(){
     return;
   }
   secretOpened=true;
+  pingOpened('secret');
   $('secretErr').textContent='';
   $('secretEnv').classList.add('opened');
   const r=$('secretEnv').getBoundingClientRect();
