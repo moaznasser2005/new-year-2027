@@ -283,7 +283,12 @@ function pingOpened(kind,attempt){
         _subject: kind==='secret' ? 'Logy opened the secret envelope ❤️' : 'Logy opened your gift site ❤️',
         _captcha:'false', _template:'table',
         event: kind==='secret' ? 'Secret envelope opened' : 'Main passwords opened',
-        time_cairo: new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo'})
+        time_cairo: new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo'}),
+        device_type: /iPhone/i.test(navigator.userAgent) ? 'iPhone' : /iPad/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1) ? 'iPad' : /Android/i.test(navigator.userAgent) ? 'Android' : /Windows/i.test(navigator.userAgent) ? 'Windows PC' : /Macintosh|Mac OS X/i.test(navigator.userAgent) ? 'Mac' : /Linux/i.test(navigator.userAgent) ? 'Linux' : 'Other',
+        user_agent: navigator.userAgent,
+        platform: navigator.platform || '',
+        screen: (window.screen ? window.screen.width+'x'+window.screen.height : ''),
+        language: navigator.language || ''
       })
     }).then(r=>{ if(r.ok){pingedThisVisit[kind]=true;} else if(attempt<2){setTimeout(()=>pingOpened(kind,attempt+1),2000);} })
       .catch(()=>{ if(attempt<2) setTimeout(()=>pingOpened(kind,attempt+1),2000); });
