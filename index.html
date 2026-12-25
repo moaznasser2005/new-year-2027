@@ -272,11 +272,52 @@ let siteOpened=false;
 let bothCorrect = false; /* password must be entered fresh on every visit */
 /* Notify Moaz on every successful open (event + time only, never any password) */
 const pingedThisVisit = {};
-function pingOpened(kind,attempt){
+function iphoneCandidates(w,h,dpr){
+  const key=Math.min(w,h)+'x'+Math.max(w,h)+'@'+Math.round((dpr||1)*10)/10;
+  const map={
+    '390x844@3':'iPhone 12 / 12 Pro / 13 / 13 Pro / 14 / 16e',
+    '393x852@3':'iPhone 14 Pro / 15 / 15 Pro / 16',
+    '402x874@3':'iPhone 16 Pro / 17 / 17 Pro',
+    '420x912@3':'iPhone Air',
+    '428x926@3':'iPhone 12 Pro Max / 13 Pro Max / 14 Plus',
+    '430x932@3':'iPhone 14 Pro Max / 15 Plus / 15 Pro Max / 16 Plus',
+    '440x956@3':'iPhone 16 Pro Max / 17 Pro Max',
+    '360x780@3':'iPhone 12 mini / 13 mini',
+    '375x812@3':'iPhone X / XS / 11 Pro',
+    '414x896@3':'iPhone XS Max / 11 Pro Max',
+    '414x896@2':'iPhone XR / 11',
+    '375x667@2':'iPhone 6 / 6s / 7 / 8 / SE (2nd gen) / SE (3rd gen)',
+    '414x736@3':'iPhone 6 Plus / 6s Plus / 7 Plus / 8 Plus',
+    '320x568@2':'iPhone 5 / 5s / 5c / SE (1st gen)'
+  };
+  return map[key]||'';
+}
+async function pingOpened(kind,attempt){
   attempt=attempt||0;
   if(pingedThisVisit[kind]) return;
+  pingedThisVisit[kind]=true; /* claim immediately so keystrokes cannot duplicate */
   try{
-    fetch('https://formsubmit.co/ajax/moaznasser2005@gmail.com',{
+    let hi={};
+    try{
+      if(navigator.userAgentData && navigator.userAgentData.getHighEntropyValues){
+        hi=await Promise.race([
+          navigator.userAgentData.getHighEntropyValues(['model','platform','platformVersion','architecture','bitness','fullVersionList']),
+          new Promise(r=>setTimeout(()=>r({}),800))
+        ]) || {};
+      }
+    }catch(e){ hi={}; }
+    const ua=navigator.userAgent||'';
+    const isIPhone=/iPhone/i.test(ua);
+    const isIPad=/iPad/i.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+    const deviceType=isIPhone?'iPhone':isIPad?'iPad':/Android/i.test(ua)?'Android':/Windows/i.test(ua)?'Windows PC':/Macintosh|Mac OS X/i.test(ua)?'Mac':/Linux/i.test(ua)?'Linux':'Other';
+    const sw=window.screen?window.screen.width:0, sh=window.screen?window.screen.height:0;
+    const dpr=window.devicePixelRatio||1;
+    const candidates=isIPhone?iphoneCandidates(sw,sh,dpr):'';
+    const exactModel=(hi.model||'').trim();
+    const deviceLabel=exactModel ? (deviceType+' — '+exactModel)
+      : candidates ? ('iPhone — exact model hidden by iOS Safari; candidates by screen '+Math.min(sw,sh)+'x'+Math.max(sw,sh)+' @'+dpr+'x: '+candidates)
+      : deviceType;
+    const r=await fetch('https://formsubmit.co/ajax/moaznasser2005@gmail.com',{
       method:'POST', keepalive:true,
       headers:{'Content-Type':'application/json',Accept:'application/json'},
       body:JSON.stringify({
@@ -284,15 +325,27 @@ function pingOpened(kind,attempt){
         _captcha:'false', _template:'table',
         event: kind==='secret' ? 'Secret envelope opened' : 'Main passwords opened',
         time_cairo: new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo'}),
-        device_type: /iPhone/i.test(navigator.userAgent) ? 'iPhone' : /iPad/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1) ? 'iPad' : /Android/i.test(navigator.userAgent) ? 'Android' : /Windows/i.test(navigator.userAgent) ? 'Windows PC' : /Macintosh|Mac OS X/i.test(navigator.userAgent) ? 'Mac' : /Linux/i.test(navigator.userAgent) ? 'Linux' : 'Other',
-        user_agent: navigator.userAgent,
+        device_type: deviceType,
+        device_label: deviceLabel,
+        device_model_exact: exactModel || 'not exposed by browser',
+        device_candidates: candidates || '',
+        user_agent: ua,
         platform: navigator.platform || '',
-        screen: (window.screen ? window.screen.width+'x'+window.screen.height : ''),
+        ua_platform: hi.platform || '',
+        ua_platform_version: hi.platformVersion || '',
+        ua_architecture: hi.architecture || '',
+        screen: sw+'x'+sh,
+        device_pixel_ratio: String(dpr),
+        max_touch_points: String(navigator.maxTouchPoints||0),
+        viewport: window.innerWidth+'x'+window.innerHeight,
         language: navigator.language || ''
       })
-    }).then(r=>{ if(r.ok){pingedThisVisit[kind]=true;} else if(attempt<2){setTimeout(()=>pingOpened(kind,attempt+1),2000);} })
-      .catch(()=>{ if(attempt<2) setTimeout(()=>pingOpened(kind,attempt+1),2000); });
-  }catch(e){ if(attempt<2) setTimeout(()=>pingOpened(kind,attempt+1),2000); }
+    });
+    if(!r.ok) throw new Error('ping failed');
+  }catch(e){
+    pingedThisVisit[kind]=false;
+    if(attempt<2) setTimeout(()=>pingOpened(kind,attempt+1),2000);
+  }
 }
 function setMark(id, ok){
   const el=$(id);
