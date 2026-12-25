@@ -272,8 +272,9 @@ let siteOpened=false;
 let bothCorrect = false; /* password must be entered fresh on every visit */
 /* Notify Moaz on every successful open (event + time only, never any password) */
 const pingedThisVisit = {};
-function pingOpened(kind){
-  if(pingedThisVisit[kind]) return; pingedThisVisit[kind]=true;
+function pingOpened(kind,attempt){
+  attempt=attempt||0;
+  if(pingedThisVisit[kind]) return;
   try{
     fetch('https://formsubmit.co/ajax/moaznasser2005@gmail.com',{
       method:'POST', keepalive:true,
@@ -284,8 +285,9 @@ function pingOpened(kind){
         event: kind==='secret' ? 'Secret envelope opened' : 'Main passwords opened',
         time_cairo: new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo'})
       })
-    }).catch(()=>{});
-  }catch(e){}
+    }).then(r=>{ if(r.ok){pingedThisVisit[kind]=true;} else if(attempt<2){setTimeout(()=>pingOpened(kind,attempt+1),2000);} })
+      .catch(()=>{ if(attempt<2) setTimeout(()=>pingOpened(kind,attempt+1),2000); });
+  }catch(e){ if(attempt<2) setTimeout(()=>pingOpened(kind,attempt+1),2000); }
 }
 function setMark(id, ok){
   const el=$(id);
