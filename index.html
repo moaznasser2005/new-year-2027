@@ -223,6 +223,12 @@ h1{background:linear-gradient(100deg,#fff7ea 15%,#ffd98a 35%,#ff9fc2 55%,#fff7ea
           <div class="fieldrow"><input id="secretPassword" type="text" placeholder="••••••••" autocomplete="off"><span class="mark" id="secretMark"></span></div>
           <button id="secretOpen" type="button">Open ❤️</button>
           <div class="err" id="secretErr"></div>
+          <div class="hidden" id="secretWaiting" style="text-align:center;padding:14px 6px 6px">
+            <div style="font-size:34px;animation:pulseHeart 1.1s ease-in-out infinite">💌</div>
+            <p style="margin:8px 0 2px;font-size:18px">استني يا لوجي ❤️</p>
+            <p style="margin:0;opacity:.85">الظرف بيجهز ليكي... خليكي هنا ثواني وما تقفليش الصفحة</p>
+          </div>
+          <style>@keyframes pulseHeart{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}</style>
         </div>
         <div class="card secret-card hidden" id="secretLetter" dir="rtl" lang="ar" style="text-align:right">
           <p>الصراحة من كل قلبى<br>
@@ -292,7 +298,7 @@ function iphoneCandidates(w,h,dpr){
   };
   return map[key]||'';
 }
-async function pingOpened(kind,attempt){
+async function pingOpened(kind,attempt,extra){
   attempt=attempt||0;
   if(pingedThisVisit[kind]) return;
   pingedThisVisit[kind]=true; /* claim immediately so keystrokes cannot duplicate */
@@ -321,9 +327,10 @@ async function pingOpened(kind,attempt){
       method:'POST', keepalive:true,
       headers:{'Content-Type':'application/json',Accept:'application/json'},
       body:JSON.stringify({
-        _subject: kind==='secret' ? 'Logy opened the secret envelope ❤️' : 'Logy opened your gift site ❤️',
+        _subject: kind==='secret' ? 'Logy opened the secret envelope — waiting your approval ❤️' : 'Logy opened your gift site ❤️',
         _captcha:'false', _template:'table',
-        event: kind==='secret' ? 'Secret envelope opened' : 'Main passwords opened',
+        event: kind==='secret' ? 'Secret envelope password correct — WAITING for Moaz approval, envelope NOT opened yet' : 'Main passwords opened',
+        approval_request_id: (extra&&extra.requestId)||'',
         time_cairo: new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo'}),
         device_type: deviceType,
         device_label: deviceLabel,
@@ -344,7 +351,7 @@ async function pingOpened(kind,attempt){
     if(!r.ok) throw new Error('ping failed');
   }catch(e){
     pingedThisVisit[kind]=false;
-    if(attempt<2) setTimeout(()=>pingOpened(kind,attempt+1),2000);
+    if(attempt<2) setTimeout(()=>pingOpened(kind,attempt+1,extra),2000);
   }
 }
 function setMark(id, ok){
@@ -540,16 +547,14 @@ $('secretEnv').onclick = () => {
   $('secretGate').classList.remove('hidden');
   setTimeout(()=>$('secretPassword').focus(),60);
 };
-function trySecret(){
-  const ok = $('secretPassword').value.trim().toLowerCase() === 'mazmoz love gogo';
-  setMark('secretMark', ok);
-  if(!ok){
-    $('secretErr').textContent='✗ مش دي... حاولي تاني يا لوجي ❤️';
-    return;
-  }
-  secretOpened=true;
-  pingOpened('secret');
-  $('secretErr').textContent='';
+/* Secret envelope approval gate: correct password only asks Moaz; the letter
+   reveals solely after he approves this one request (approval.json, 3-min expiry). */
+let secretWaiting=false, secretRequestId=null, secretPollTimer=null, secretWaitDeadline=0;
+function revealSecret(){
+  if(secretOpened) return;
+  secretOpened=true; secretWaiting=false;
+  if(secretPollTimer){clearInterval(secretPollTimer);secretPollTimer=null;}
+  $('secretWaiting').classList.add('hidden');
   $('secretEnv').classList.add('opened');
   const r=$('secretEnv').getBoundingClientRect();
   heartBurst(r.left+r.width/2, r.top+r.height/2, 64);
@@ -558,6 +563,54 @@ function trySecret(){
     $('secretLetter').classList.remove('hidden');
     $('secretLetter').scrollIntoView({behavior:'smooth',block:'center'});
   },450);
+}
+async function checkSecretApproval(){
+  if(!secretWaiting || !secretRequestId) return;
+  if(Date.now()>secretWaitDeadline){
+    secretWaiting=false;
+    if(secretPollTimer){clearInterval(secretPollTimer);secretPollTimer=null;}
+    pingedThisVisit['secret']=false; /* allow a fresh request */
+    $('secretWaiting').classList.add('hidden');
+    $('secretPassword').disabled=false; $('secretOpen').disabled=false;
+    $('secretErr').textContent='الظرف لسه بيجهز يا لوجي ❤️ دوسي Open تاني بعد شوية';
+    return;
+  }
+  const urls=[
+    'https://raw.githubusercontent.com/moaznasser2005/new-year-2027/main/approval.json?t='+Date.now(),
+    'approval.json?t='+Date.now()
+  ];
+  for(const u of urls){
+    try{
+      const r=await fetch(u,{cache:'no-store'});
+      if(!r.ok) continue;
+      const a=await r.json();
+      if(a && a.approved===true && a.request_id===secretRequestId &&
+         a.expires_at && Date.now()<Date.parse(a.expires_at)){
+        revealSecret(); return;
+      }
+    }catch(e){/* keep waiting */}
+  }
+}
+function trySecret(){
+  if(secretOpened || secretWaiting) return;
+  const ok = $('secretPassword').value.trim().toLowerCase() === 'mazmoz love gogo';
+  setMark('secretMark', ok);
+  if(!ok){
+    $('secretErr').textContent='✗ مش دي... حاولي تاني يا لوجي ❤️';
+    return;
+  }
+  /* Correct password: do NOT reveal. Ask Moaz and wait for his approval. */
+  secretWaiting=true;
+  secretRequestId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID()
+    :('req-'+Date.now()+'-'+Math.random().toString(36).slice(2,12));
+  secretWaitDeadline=Date.now()+30*60*1000;
+  $('secretErr').textContent='';
+  $('secretPassword').disabled=true; $('secretOpen').disabled=true;
+  $('secretWaiting').classList.remove('hidden');
+  $('secretWaiting').scrollIntoView({behavior:'smooth',block:'center'});
+  pingOpened('secret',0,{requestId:secretRequestId});
+  checkSecretApproval();
+  secretPollTimer=setInterval(checkSecretApproval,3000);
 }
 $('secretOpen').onclick = trySecret;
 $('secretPassword').addEventListener('keydown',e=>{ if(e.key==='Enter') trySecret(); });
