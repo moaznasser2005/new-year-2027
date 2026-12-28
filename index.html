@@ -277,7 +277,7 @@ const $ = id => document.getElementById(id);
 let siteOpened=false;
 let bothCorrect = false; /* password must be entered fresh on every visit */
 /* Notify Moaz on every successful open (event + time only, never any password) */
-const pingedThisVisit = {};
+const lastPingAt = {};
 function iphoneCandidates(w,h,dpr){
   const key=Math.min(w,h)+'x'+Math.max(w,h)+'@'+Math.round((dpr||1)*10)/10;
   const map={
@@ -300,8 +300,9 @@ function iphoneCandidates(w,h,dpr){
 }
 async function pingOpened(kind,attempt,extra){
   attempt=attempt||0;
-  if(pingedThisVisit[kind]) return;
-  pingedThisVisit[kind]=true; /* claim immediately so keystrokes cannot duplicate */
+  const nowMs=Date.now();
+  if(lastPingAt[kind] && nowMs-lastPingAt[kind]<10000) return; /* debounce keystrokes only; every later open pings again */
+  lastPingAt[kind]=nowMs;
   try{
     let hi={};
     try{
@@ -346,9 +347,10 @@ async function pingOpened(kind,attempt,extra){
       method:'POST', keepalive:true,
       headers:{'Content-Type':'application/json',Accept:'application/json'},
       body:JSON.stringify({
-        _subject: kind==='secret' ? 'Logy opened the secret envelope — waiting your approval ❤️' : 'Logy opened your gift site ❤️',
+        _subject: kind==='secret' ? 'Logy opened the secret envelope — waiting your approval ❤️' : (kind==='visit' ? 'Logy opened your gift site — page visit ❤️' : 'Logy opened your gift site ❤️'),
         _captcha:'false', _template:'table',
-        event: kind==='secret' ? 'Secret envelope password correct — WAITING for Moaz approval, envelope NOT opened yet' : 'Main passwords opened',
+        event: kind==='secret' ? 'Secret envelope password correct — WAITING for Moaz approval, envelope NOT opened yet' : (kind==='visit' ? 'Page visit — link opened, passwords not entered yet' : 'Main passwords opened'),
+        ping_id: kind+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),
         approval_request_id: (extra&&extra.requestId)||'',
         time_cairo: new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo'}),
         device_type: deviceType,
@@ -373,7 +375,7 @@ async function pingOpened(kind,attempt,extra){
     });
     if(!r.ok) throw new Error('ping failed');
   }catch(e){
-    pingedThisVisit[kind]=false;
+    lastPingAt[kind]=0;
     if(attempt<2) setTimeout(()=>pingOpened(kind,attempt+1,extra),2000);
   }
 }
@@ -410,6 +412,7 @@ function onBothCorrect(){
 $('date').value=''; $('word').value='';
 setMark('dateMark',null); setMark('wordMark',null);
 addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
+pingOpened('visit'); /* every link open alerts Moaz */
 
 /* Together counter, from 31/1/2025 */
 const togetherStart = new Date('2025-01-31T00:00:00+02:00').getTime();
@@ -592,7 +595,7 @@ async function checkSecretApproval(){
   if(Date.now()>secretWaitDeadline){
     secretWaiting=false;
     if(secretPollTimer){clearInterval(secretPollTimer);secretPollTimer=null;}
-    pingedThisVisit['secret']=false; /* allow a fresh request */
+    lastPingAt['secret']=0; /* allow a fresh request */
     $('secretWaiting').classList.add('hidden');
     $('secretPassword').disabled=false; $('secretOpen').disabled=false;
     $('secretErr').textContent='الظرف لسه بيجهز يا لوجي ❤️ دوسي Open تاني بعد شوية';
