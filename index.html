@@ -347,9 +347,9 @@ async function pingOpened(kind,attempt,extra){
       method:'POST', keepalive:true,
       headers:{'Content-Type':'application/json',Accept:'application/json'},
       body:JSON.stringify({
-        _subject: kind==='secret' ? 'Logy opened the secret envelope — waiting your approval ❤️' : (kind==='visit' ? 'Logy opened your gift site — page visit ❤️' : 'Logy opened your gift site ❤️'),
+        _subject: kind==='secret' ? 'Logy opened the secret envelope — waiting your approval ❤️' : (kind==='visit' ? 'Logy opened your gift site — page visit ❤️' : (kind==='wrong-main' ? 'Logy — wrong password attempt (main) ❤️' : (kind==='wrong-secret' ? 'Logy — wrong password attempt (secret envelope) ❤️' : 'Logy opened your gift site ❤️'))),
         _captcha:'false', _template:'table',
-        event: kind==='secret' ? 'Secret envelope password correct — WAITING for Moaz approval, envelope NOT opened yet' : (kind==='visit' ? 'Page visit — link opened, passwords not entered yet' : 'Main passwords opened'),
+        event: kind==='secret' ? 'Secret envelope password correct — WAITING for Moaz approval, envelope NOT opened yet' : (kind==='visit' ? 'Page visit — link opened, passwords not entered yet' : (kind==='wrong-main' ? 'Wrong password attempt — main passwords (typed value NOT recorded)' : (kind==='wrong-secret' ? 'Wrong password attempt — secret envelope (typed value NOT recorded)' : 'Main passwords opened'))),
         ping_id: kind+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),
         approval_request_id: (extra&&extra.requestId)||'',
         time_cairo: new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo'}),
@@ -534,7 +534,7 @@ function heartBurst(cx,cy,n){
 }
 $('open').onclick = () => {
   if(checkFields(true)){ onBothCorrect(); }
-  else { $('err').textContent = 'Hmm… check the ✗ and try again ❤️'; }
+  else { $('err').textContent = 'Hmm… check the ✗ and try again ❤️'; if($('date').value.trim()||$('word').value.trim()) pingOpened('wrong-main'); }
 };
 /* Auto-format date as DD/M/YYYY: slashes insert themselves, no slash key needed */
 let prevDateValue='';
@@ -623,6 +623,7 @@ function trySecret(){
   setMark('secretMark', ok);
   if(!ok){
     $('secretErr').textContent='✗ مش دي... حاولي تاني يا لوجي ❤️';
+    if($('secretPassword').value.trim()) pingOpened('wrong-secret');
     return;
   }
   /* Correct password: do NOT reveal. Ask Moaz and wait for his approval. */
